@@ -1571,26 +1571,108 @@
       modal.classList.remove('flex');
     }
 
-    // Form Handlers
-    function handleBookingSubmit(e) {
-      e.preventDefault();
-      const service = document.getElementById('booking-service-select').value;
-      e.target.reset();
-      showToast('Engineering Booking Confirmed', `Your consultation request for ${service} has been logged.`);
+    // Secure submissions: website -> Supabase Edge Function -> protected database
+    const FLEXI_SUBMIT_URL = 'https://jswswggcfgvvjrcgtmuo.supabase.co/functions/v1/public-submit';
+
+    async function sendFlexiSubmission(payload) {
+      const response = await fetch(FLEXI_SUBMIT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.ok) throw new Error(result.error || 'Submission failed. Please try again.');
+      return result;
     }
 
-    function handleWaitlistSubmit(e) {
-      e.preventDefault();
-      closeModal('waitlist-modal');
-      e.target.reset();
-      showToast('Priority Waitlist Confirmed', 'You will be notified immediately when the Jarvis mobile app launches.');
+    function splitContact(value) {
+      const contact = (value || '').trim();
+      return contact.includes('@')
+        ? { email: contact, phone: '' }
+        : { email: '', phone: contact };
     }
 
-    function handleDemoSubmit(e) {
+    async function handleBookingSubmit(e) {
       e.preventDefault();
-      closeModal('demo-modal');
-      e.target.reset();
-      showToast('SchoolEasy Demo Scheduled', 'Our schooleasy.com.ng onboarding team will contact your school within 24 hours.');
+      const form = e.target;
+      const inputs = form.querySelectorAll('input');
+      const selects = form.querySelectorAll('select');
+      const button = form.querySelector('button[type="submit"]');
+      const original = button.textContent;
+      button.disabled = true;
+      button.textContent = 'Submitting securely...';
+      try {
+        await sendFlexiSubmission({
+          type: 'engineering',
+          full_name: inputs[0].value,
+          email: inputs[1].value,
+          service: selects[0].value,
+          timeline: selects[1].value,
+          message: form.querySelector('textarea').value
+        });
+        form.reset();
+        showToast('Booking received', 'Your engineering consultation request has been saved. Our team will contact you.');
+      } catch (error) {
+        showToast('Submission failed', error.message);
+      } finally {
+        button.disabled = false;
+        button.textContent = original;
+      }
+    }
+
+    async function handleWaitlistSubmit(e) {
+      e.preventDefault();
+      const form = e.target;
+      const inputs = form.querySelectorAll('input');
+      const contact = splitContact(inputs[1].value);
+      const button = form.querySelector('button[type="submit"]');
+      const original = button.textContent;
+      button.disabled = true;
+      button.textContent = 'Submitting securely...';
+      try {
+        await sendFlexiSubmission({
+          type: 'jarvis_waitlist',
+          full_name: inputs[0].value,
+          ...contact,
+          interest: document.getElementById('waitlist-product-select').value
+        });
+        form.reset();
+        closeModal('waitlist-modal');
+        showToast('Waitlist registration received', 'Your interest in Jarvis has been saved successfully.');
+      } catch (error) {
+        showToast('Submission failed', error.message);
+      } finally {
+        button.disabled = false;
+        button.textContent = original;
+      }
+    }
+
+    async function handleDemoSubmit(e) {
+      e.preventDefault();
+      const form = e.target;
+      const inputs = form.querySelectorAll('input');
+      const contact = splitContact(inputs[2].value);
+      const button = form.querySelector('button[type="submit"]');
+      const original = button.textContent;
+      button.disabled = true;
+      button.textContent = 'Submitting securely...';
+      try {
+        await sendFlexiSubmission({
+          type: 'schooleasy_demo',
+          school_name: inputs[0].value,
+          full_name: inputs[1].value,
+          role: inputs[1].value,
+          ...contact
+        });
+        form.reset();
+        closeModal('demo-modal');
+        showToast('Demo request received', 'Your SchoolEasy demo request has been saved. Our team will contact you.');
+      } catch (error) {
+        showToast('Submission failed', error.message);
+      } finally {
+        button.disabled = false;
+        button.textContent = original;
+      }
     }
   </script>
 </body>
