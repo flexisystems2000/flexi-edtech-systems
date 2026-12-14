@@ -93,6 +93,45 @@
     ::-webkit-scrollbar-thumb:hover {
       background: #38BDF8;
     }
+
+    /* Responsive card-content safeguards: prevent text from escaping card boundaries. */
+    *, *::before, *::after { box-sizing: border-box; }
+    body { min-width: 320px; }
+    main, section, header, footer, nav, article, aside { min-width: 0; }
+    .glass-card, .glass-card * { min-width: 0; }
+    .glass-card {
+      width: 100%;
+      max-width: 100%;
+      height: auto;
+      overflow-wrap: anywhere;
+      word-break: normal;
+    }
+    .glass-card p, .glass-card h1, .glass-card h2, .glass-card h3,
+    .glass-card h4, .glass-card span, .glass-card a, .glass-card label,
+    .glass-card button, .glass-card code {
+      max-width: 100%;
+      overflow-wrap: anywhere;
+      word-break: normal;
+    }
+    .glass-card .flex, .glass-card .grid {
+      min-width: 0;
+    }
+    .glass-card .flex > *, .glass-card .grid > * {
+      min-width: 0;
+    }
+    .glass-card input, .glass-card select, .glass-card textarea,
+    .glass-card button {
+      max-width: 100%;
+      white-space: normal;
+    }
+    img, svg { max-width: 100%; }
+    @media (max-width: 640px) {
+      .glass-card { padding-left: 1rem; padding-right: 1rem; }
+      .glass-card h1 { font-size: clamp(1.35rem, 6vw, 2rem); }
+      .glass-card h2 { font-size: clamp(1.2rem, 5.5vw, 1.75rem); }
+      .glass-card h3 { font-size: clamp(1.05rem, 5vw, 1.4rem); }
+    }
+
   </style>
 </head>
 <body class="bg-navy-950 bg-tech-grid text-slate-100 antialiased selection:bg-electric-500 selection:text-white">
